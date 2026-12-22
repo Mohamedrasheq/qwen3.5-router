@@ -29,6 +29,13 @@ If nothing in the list fits, it answers `{"route": "other"}`.
 - It runs at about **55 ms per decision** (vLLM, one A100, one request at a time).
 - English only.
 
+## Try it in your browser
+
+[Demo Space](https://huggingface.co/spaces/rasheq/qwen3.5-router): write your own routes and a conversation, and
+the model picks a route in your browser. The `onnx/` folder holds the 4-bit copy it uses (ONNX Runtime Web,
+about 620 MB). On 100 benchmark items it gave the same answer as the full model on 95, so use the full
+weights when accuracy matters.
+
 ## Results
 
 All models get the same prompt and the same route lists. "Forced" means the answer is limited to the
