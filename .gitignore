@@ -1,0 +1,16 @@
+__pycache__/
+.DS_Store
+.venv/
+.env
+*.zip
+onnx_build/
+runs/
+bench/data/
+bench/preds/
+bench/results.*
+data/raw/
+data/train/
+data/blueprints/
+data/prompts/
+data/sessions/
+private/

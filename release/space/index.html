@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qwen3.5-router</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --panel: #ffffff;
+    --ink: #1b2430;
+    --muted: #5b6573;
+    --line: #d5dae0;
+    --signal: #0f6b4f;
+    --signal-soft: #e3f2ec;
+    --warn: #9a3412;
+    --sans: "Instrument Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 56px; }
+  header { max-width: 70ch; margin-bottom: 28px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; font-weight: 600; letter-spacing: -0.01em; }
+  h1 code { font-family: var(--mono); font-weight: 600; font-size: 0.9em; }
+  header p { margin: 0 0 6px; color: var(--muted); }
+  a { color: var(--signal); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  h2 { font-size: 17px; margin: 0 0 4px; font-weight: 600; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button { font: inherit; font-size: 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel);
+           color: var(--ink); padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+  .route { display: grid; grid-template-columns: 14px minmax(0, 11rem) minmax(0, 1fr) 28px; gap: 8px; align-items: center;
+           padding: 6px 8px; margin: 0 -8px; border-radius: 7px; transition: background .25s, opacity .25s; }
+  .lamp { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; }
+  .route input { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; color: var(--ink); }
+  .route input.name { font-family: var(--mono); font-size: 13px; }
+  .route .x { padding: 2px 0; border: none; color: var(--muted); font-size: 18px; line-height: 1; background: none; }
+  .route.fixed input { background: var(--bg); color: var(--muted); }
+  .routes.decided .route { opacity: .45; }
+  .routes.decided .route.picked { opacity: 1; background: var(--signal-soft); }
+  .route.picked .lamp { background: var(--signal); border-color: var(--signal); box-shadow: 0 0 0 4px rgba(15,107,79,.15); }
+  .add { margin-top: 10px; }
+  .turn { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 28px; gap: 8px; align-items: start; margin-bottom: 8px; }
+  .turn select, .turn textarea { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; color: var(--ink); }
+  .turn textarea { resize: vertical; min-height: 38px; width: 100%; field-sizing: content; }
+  .turn .x { padding: 4px 0; border: none; color: var(--muted); font-size: 18px; line-height: 1; background: none; }
+  .go { margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .primary { background: var(--signal); border-color: var(--signal); color: #fff; font-weight: 600; padding: 9px 18px; font-size: 15px; }
+  .primary:hover { border-color: var(--signal); filter: brightness(1.1); }
+  .primary[disabled] { opacity: .55; cursor: progress; filter: none; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--signal); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { color: var(--muted); font-size: 14px; }
+  .bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .bar div { height: 100%; width: 0; background: var(--signal); transition: width .2s; }
+  .result { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+  .result .label { color: var(--muted); font-size: 14px; margin: 0; }
+  .result .json { font-family: var(--mono); font-size: 22px; margin: 4px 0 6px; font-weight: 600; color: var(--signal); overflow-wrap: anywhere; }
+  .result .meta { color: var(--muted); font-size: 14px; margin: 0; }
+  .error { color: var(--warn); font-size: 14px; margin-top: 12px; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 14px; max-width: 75ch; }
+  footer p { margin: 0 0 8px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } .route { grid-template-columns: 14px minmax(0, 8rem) minmax(0, 1fr) 28px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation-duration: 2s !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Pick a route with <code>qwen3.5-router</code></h1>
+    <p>Write your own routes and a conversation. The model picks the one route for what the user wants now, or <code>other</code> if nothing fits.</p>
+    <p>It runs in your browser. The first run downloads the model (about 620 MB), and later visits load it from your browser's cache. Works best on a laptop or desktop in Chrome or Edge.</p>
+  </header>
+
+  <div class="grid">
+    <section aria-labelledby="routes-h">
+      <h2 id="routes-h">Routes</h2>
+      <p class="hint">A short name and what it is for. <code>other</code> is always added last.</p>
+      <div class="presets" id="presets"></div>
+      <div class="routes" id="routes"></div>
+      <button class="add" id="add-route" type="button">Add route</button>
+    </section>
+
+    <section aria-labelledby="conv-h">
+      <h2 id="conv-h">Conversation</h2>
+      <p class="hint">The route is picked for the last user turn, using the whole conversation.</p>
+      <div id="turns"></div>
+      <button class="add" id="add-turn" type="button">Add turn</button>
+
+      <div class="go">
+        <button class="primary" id="run" type="button">Pick route</button>
+        <div class="spinner" id="spin" hidden></div>
+        <span class="status" id="status" aria-live="polite"></span>
+      </div>
+      <div class="bar" id="bar" hidden><div></div></div>
+      <p class="error" id="error" hidden></p>
+
+      <div class="result" id="result" hidden>
+        <p class="label">Model answer</p>
+        <p class="json" id="answer"></p>
+        <p class="meta" id="meta"></p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>Model: <a href="https://huggingface.co/rasheq/qwen3.5-router-0.8b" target="_blank" rel="noopener">rasheq/qwen3.5-router-0.8b</a>, a full fine-tune of Qwen3.5-0.8B. This page runs a 4-bit copy of it with ONNX Runtime Web. The answer can only be one of the listed names, like in the model card's benchmark.</p>
+    <p>English only. Your text stays in your browser.</p>
+  </footer>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
